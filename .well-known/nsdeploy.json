@@ -1,0 +1,18 @@
+{
+  "exports": [
+    {
+      "aliases": [
+        "spendgate_review",
+        "spendgate_reviewer"
+      ],
+      "front_man": "spendgate_reviewer",
+      "network": "spendgate_review",
+      "url": "spendgate_review"
+    }
+  ],
+  "imports": [],
+  "link_updates": {
+    "mode": "browser-local"
+  },
+  "protocol": "nsdeploy-link/v1"
+}

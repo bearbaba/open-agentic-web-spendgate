@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="SpendGate is an open agentic website that reviews AI-agent spend intents before payment: distinct-evidence counting, an ALLOW / REVIEW / BLOCK policy gate, and hash-chained audit receipts, runnable by people and by other agent networks.">
+    <title>SpendGate · Agentic Web Spend Review</title>
+    <link rel="icon" href="favicon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="assistant.css">
+    <script type="module" src="js/app.js"></script>
+    <script type="module" src="site.js"></script>
+  </head>
+  <body>
+    <header>
+      <a class="brand" href="index.html">Spend<span>Gate</span></a>
+      <nav aria-label="Main navigation">
+        <a href="#console">Review console</a>
+        <a href="#audit">Audit chain</a>
+        <a href="#agents">Agent network</a>
+        <a href="#assistant">Ask SpendGate</a>
+      </nav>
+    </header>
+    <main>
+      <section class="intro" aria-labelledby="welcome">
+        <p class="eyebrow">Open Agentic Web · agent-to-agent spend review</p>
+        <h1 id="welcome">Check the spend before the agent pays.</h1>
+        <p>SpendGate is an agentic website whose agent network reviews another AI agent's
+          spend intent <strong>before any payment</strong>: it counts <em>distinct</em> evidence,
+          applies the owner's policy for an <strong>ALLOW / REVIEW / BLOCK</strong> verdict, and writes
+          every decision to a hash-chained audit log. People use the console below; other
+          agentic websites load the same network and call it as a peer.</p>
+        <p class="note">Demo deployment: counterparty badges come from a demo registry and ALLOW
+          settlement is simulated in your browser. No money moves from this page. The verdict
+          engine is deterministic site code — the chat agents orchestrate and explain, they
+          never decide a verdict themselves.</p>
+      </section>
+
+      <section aria-labelledby="how-heading">
+        <h2 id="how-heading">How a review runs</h2>
+        <div class="cards">
+          <article class="card">
+            <h3>1 · Evidence Counter</h3>
+            <p>Counts distinct evidence ids. The same item presented twice counts once — padding
+              evidence is a BLOCK, not a pass. Each item needs a content hash.</p>
+          </article>
+          <article class="card">
+            <h3>2 · Policy Gate</h3>
+            <p>Checks the counterparty badge, evidence minimum, per-transaction auto-limit (2 USD),
+              hard limit (50 USD) and rolling 24h limit (20 USD). Above the auto-limit, the
+              accountable owner must approve the exact intent hash.</p>
+          </article>
+          <article class="card">
+            <h3>3 · Audit Keeper</h3>
+            <p>Appends every verdict — including BLOCKs — to a SHA-256 hash chain. Editing any
+              historical receipt breaks verification, so the trail stays checkable.</p>
+          </article>
+        </div>
+      </section>
+
+      <section id="console" aria-labelledby="console-heading">
+        <h2 id="console-heading">Review console</h2>
+        <p>Load a recorded scenario or build your own intent. Preview runs the policy gate
+          without recording; Record appends the verdict as a receipt. Session spend
+          (rolling 24h, ALLOWs in this browser): <strong id="session-spent">0 USD</strong>.</p>
+        <div class="scenario-row" role="group" aria-label="Demo scenarios">
+          <button type="button" class="sbtn" data-preset="A">A · Legitimate purchase</button>
+          <button type="button" class="sbtn" data-preset="B">B · Padded evidence</button>
+          <button type="button" class="sbtn" data-preset="C">C · Bulk, needs approval</button>
+          <button type="button" class="sbtn" data-preset="D">D · Revoked badge</button>
+        </div>
+        <div class="console-layout">
+          <form id="review-form" novalidate>
+            <label for="vendor-select">Counterparty agent</label>
+            <select id="vendor-select"></select>
+            <div class="field-row">
+              <div class="field">
+                <label for="amount-usd">Amount (USD)</label>
+                <input id="amount-usd" type="number" min="0" step="0.1" value="0.5">
+              </div>
+              <div class="field">
+                <label for="payer-id">Payer agent id</label>
+                <input id="payer-id" type="text" value="agent:buyer-001">
+              </div>
+            </div>
+            <label for="purpose">Purpose</label>
+            <input id="purpose" type="text" value="market-data lookup">
+            <fieldset>
+              <legend>Evidence</legend>
+              <p id="evidence-count" class="muted">No evidence yet.</p>
+              <ul id="evidence-list" class="evidence-list"></ul>
+              <div class="field-row">
+                <div class="field">
+                  <label for="evidence-kind">Kind</label>
+                  <select id="evidence-kind">
+                    <option value="price-quote">price-quote</option>
+                    <option value="agent-card">agent-card</option>
+                    <option value="invoice">invoice</option>
+                    <option value="delivery-proof">delivery-proof</option>
+                    <option value="other">other</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="evidence-text">Evidence text (hashed in your browser)</label>
+                  <input id="evidence-text" type="text" placeholder="e.g. quote: market data 0.5 USD">
+                </div>
+              </div>
+              <div class="button-row">
+                <button type="button" id="add-evidence">Add evidence</button>
+                <button type="button" id="dup-evidence">Duplicate first item</button>
+                <button type="button" id="clear-evidence">Clear</button>
+              </div>
+              <p class="muted">Try it: duplicate an item, then preview — padding is a BLOCK.</p>
+            </fieldset>
+            <div id="approval-box" hidden>
+              <h3>Owner approval required</h3>
+              <p>This intent is above the auto-limit. The owner approves this exact intent hash:</p>
+              <p><code id="approval-hash" class="hash"></code></p>
+              <label for="owner-id">Owner id</label>
+              <input id="owner-id" type="text" value="site-owner">
+              <label class="check"><input id="owner-approve" type="checkbox"> I am the accountable owner and I approve this intent hash.</label>
+              <p class="muted">Tick the box, then Preview again: the verdict becomes ALLOW only if the approval binds to the previewed hash. Changing the intent invalidates the approval.</p>
+            </div>
+            <div class="button-row">
+              <button type="button" id="preview-btn">Preview verdict</button>
+              <button type="button" id="record-btn">Record receipt</button>
+            </div>
+          </form>
+          <div id="verdict-card" class="verdict-card" aria-live="polite">
+            <p class="muted">Preview a scenario to see its verdict.</p>
+          </div>
+        </div>
+      </section>
+
+      <section id="audit" aria-labelledby="audit-heading">
+        <h2 id="audit-heading">Hash-chained audit log</h2>
+        <p id="chain-status" role="status">Chain empty.</p>
+        <div class="button-row">
+          <button type="button" id="verify-btn">Verify chain</button>
+          <button type="button" id="tamper-btn">Run tamper test</button>
+          <button type="button" id="reset-btn">Reset demo chain</button>
+        </div>
+        <table class="chain-table">
+          <thead>
+            <tr><th>Seq</th><th>Verdict</th><th>Review</th><th>Intent hash</th><th>Receipt hash</th><th>Settlement</th></tr>
+          </thead>
+          <tbody id="chain-body"></tbody>
+        </table>
+      </section>
+
+      <section id="agents" aria-labelledby="agents-heading">
+        <h2 id="agents-heading">Call SpendGate from another agent network</h2>
+        <p>SpendGate publishes its network for the Worldwide Agentic Web MVP profile. Any
+          conforming browser runtime can load it after visitor consent; the network then runs
+          in the caller's browser with the caller's model and key, and reaches SpendGate's
+          shared reads through the action bridge.</p>
+        <ul>
+          <li>Network URL: <code id="network-url" class="hash">spendgate_review</code></li>
+          <li>Manifest: <a href="agent-manifest.json">agent-manifest.json</a></li>
+          <li>Network definition: <a href="spendgate_review.network.json">spendgate_review.network.json</a></li>
+          <li>Peer links: <a href="links.json">links.json</a></li>
+        </ul>
+        <p>Shared with peer sites (reads only): policy state, evidence counting, verdict
+          previews and bridge chain verification. Recording a receipt stays on this page, so a
+          peer gets a grounded verdict here and the visitor records it on SpendGate. Example
+          peer request to the front agent:</p>
+        <pre class="sample">Review a 0.5 USD payment to the Data Seller Agent for market data, with evidence quote-1 and card-1. Return the verdict, reasons and intent hash.</pre>
+        <p>The front agent <code>spendgate_reviewer</code> delegates to
+          <code>evidence_counter</code>, <code>policy_gate</code> and <code>audit_keeper</code>.
+          Verdicts always come from the deterministic site actions
+          (<code>website_preview_spend_review</code>, <code>website_record_spend_review</code>),
+          never from model text.</p>
+      </section>
+
+      <section aria-labelledby="policy-heading">
+        <h2 id="policy-heading">Policy at a glance</h2>
+        <table class="policy-table">
+          <tbody>
+            <tr><th>Counterparty badge</th><td>Valid, active registry badge required — otherwise BLOCK</td></tr>
+            <tr><th>Evidence</th><td>At least 2 distinct evidence ids, each with a content hash — duplicates BLOCK</td></tr>
+            <tr><th>Auto-limit</th><td>2 USD per transaction — above it, owner approval required (REVIEW)</td></tr>
+            <tr><th>Hard limit</th><td>50 USD — above it, BLOCK even with approval</td></tr>
+            <tr><th>Rolling 24h limit</th><td>20 USD across ALLOWed spends</td></tr>
+            <tr><th>Audit</th><td>Every verdict appended to a SHA-256 hash chain; tampering breaks verification</td></tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section id="assistant" class="assistant" aria-labelledby="assistant-heading">
+        <h2 id="assistant-heading">Ask SpendGate</h2>
+        <p>Ask the agent network to review a spend, explain a BLOCK, collect owner approval,
+          record a receipt, or verify the audit chain. It uses the same deterministic engine
+          as the console above.</p>
+        <p class="assistant-note">Your messages and this page's data go to the LLM provider you choose in the settings below. You confirm anything that cannot be undone before it happens.</p>
+        <p id="assistant-status" role="status">Connecting the assistant… If this message stays, the assistant could not load. You can still use the review console directly.</p>
+        <div id="agent-app">
+          <div data-ns-slot="header"></div>
+          <div class="assistant-panels">
+            <div data-ns-slot="chat"></div>
+            <div data-ns-slot="agents"></div>
+          </div>
+          <div data-ns-slot="settings"></div>
+        </div>
+      </section>
+    </main>
+    <footer>
+      <p>SpendGate — Agentic Web Spend Review. Built for the Open Agentic Web Challenge
+        (Cognizant × Mozilla × NANDA). The deterministic policy and audit logic reuses the
+        verified TrustGate engine design (distinct-evidence counting, badge + budget +
+        owner-approval gate, hash-chained receipts), repackaged as a portable agent network
+        for the Worldwide Agentic Web MVP profile. Browser runtime: nsDeploy reference
+        runtime (Apache 2.0), copied unchanged. Demo only: no real funds, no live registry.</p>
+    </footer>
+  </body>
+</html>

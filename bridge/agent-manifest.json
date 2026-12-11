@@ -1,0 +1,11 @@
+{
+  "networks": [
+    {
+      "name": "spendgate_review"
+    }
+  ],
+  "actions": {
+    "version": 1,
+    "module": "./bridge-actions.js"
+  }
+}
